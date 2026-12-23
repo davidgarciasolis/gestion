@@ -7,7 +7,7 @@ Interfaz web para gestionar **Pedidos**, **Albaranes**, **Proveedores** y **Clie
 - `index.html`: Shell principal (login, cabecera, pestañas, paneles maestro-detalle y modales).
 - `styles.css`: Sistema visual basado en la paleta de Muebles Avenida (`#164783`, `#205A94`, `#F0F5FA`, `#DEEAF6`, `#9E2434`).
 - `config.js`: URL base por defecto de la API (`https://api3.mueblesavenida.com`).
-- `js/api.js`: Cliente HTTP con autenticación (`Authorization: Bearer <token|ak_...>`), paginación automática y CRUD sobre `/items/{tabla}`.
+- `js/api.js`: Cliente HTTP con autenticación (`Authorization: Bearer <token>`), paginación automática y CRUD sobre `/items/{tabla}`.
 - `js/domain.js`: Lógica de negocio portada de Python (normalización de búsquedas, agrupación de clientes, cálculo de recepción pendiente `orderReceipt`, construcción de payloads con `data` serializado como JSON string).
 - `js/print.js`: Generador de la nota de pedido imprimible en A4 vertical (con logo y marca de agua de Muebles Avenida).
 - `js/app.js`: Controlador de vistas, formularios modales, sincronización automática de estados (`Pedido ↔ Recibido`) y atajos (`Ctrl/Cmd+F`, `Ctrl/Cmd+N`, `Esc`).

@@ -54,7 +54,6 @@ import {
 const state = {
   user: null,
   activeTab: "orders",
-  authMode: "password",
   orders: [],
   suppliers: [],
   deliveryNotes: [],
@@ -275,18 +274,6 @@ function showLoginError(message) {
   }
 }
 
-function setAuthMode(mode) {
-  state.authMode = mode;
-  document.querySelectorAll(".auth-tab").forEach((btn) => {
-    const active = btn.dataset.authMode === mode;
-    btn.classList.toggle("is-active", active);
-    btn.setAttribute("aria-selected", String(active));
-  });
-  $("login-password-fields").hidden = mode !== "password";
-  $("login-apikey-fields").hidden = mode !== "apikey";
-  showLoginError("");
-}
-
 async function handleLoginSubmit(event) {
   event.preventDefault();
   showLoginError("");
@@ -298,31 +285,16 @@ async function handleLoginSubmit(event) {
   submitBtn.textContent = "Conectando…";
 
   try {
-    let token = "";
-    let user = null;
-    if (state.authMode === "password") {
-      const username = $("login-username").value.trim();
-      const password = $("login-password").value;
-      if (!username || !password) {
-        throw new Error("Introduce tu usuario y contraseña.");
-      }
-      const res = await loginWithPassword(username, password, getApiBaseUrl());
-      token = res.token;
-      user = res.data;
-    } else {
-      const apiKey = $("login-apikey").value.trim();
-      if (!apiKey) {
-        throw new Error("Introduce tu API Key.");
-      }
-      const res = await fetchMe(apiKey, getApiBaseUrl());
-      token = apiKey;
-      user = res.data;
+    const username = $("login-username").value.trim();
+    const password = $("login-password").value;
+    if (!username || !password) {
+      throw new Error("Introduce tu usuario y contraseña.");
     }
+    const res = await loginWithPassword(username, password, getApiBaseUrl());
 
-    setStoredToken(token);
-    state.user = user;
+    setStoredToken(res.token);
+    state.user = res.data;
     $("login-password").value = "";
-    $("login-apikey").value = "";
     showAppView();
     await loadAllData();
   } catch (err) {
@@ -1813,9 +1785,6 @@ async function deleteSelectedSupplier() {
 /* ==================== EVENT BINDINGS ==================== */
 
 function bindEvents() {
-  document.querySelectorAll(".auth-tab").forEach((btn) => {
-    btn.addEventListener("click", () => setAuthMode(btn.dataset.authMode));
-  });
   $("login-form").addEventListener("submit", handleLoginSubmit);
   $("logout-btn").addEventListener("click", () => handleLogout(false));
   $("refresh-all-btn").addEventListener("click", () => loadAllData());

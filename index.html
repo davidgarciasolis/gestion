@@ -18,28 +18,14 @@
         <p class="muted">Pedidos, albaranes, proveedores y clientes</p>
       </div>
 
-      <div class="auth-mode-tabs" role="tablist" aria-label="Método de acceso">
-        <button type="button" class="auth-tab is-active" data-auth-mode="password" role="tab" aria-selected="true">Usuario y contraseña</button>
-        <button type="button" class="auth-tab" data-auth-mode="apikey" role="tab" aria-selected="false">API Key</button>
-      </div>
-
       <form id="login-form" novalidate>
-        <div id="login-password-fields">
-          <div class="form-group">
-            <label for="login-username">Usuario</label>
-            <input id="login-username" name="username" type="text" autocomplete="username" placeholder="Ej. tienda">
-          </div>
-          <div class="form-group">
-            <label for="login-password">Contraseña</label>
-            <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="••••••••">
-          </div>
+        <div class="form-group">
+          <label for="login-username">Usuario</label>
+          <input id="login-username" name="username" type="text" autocomplete="username" placeholder="Ej. tienda">
         </div>
-
-        <div id="login-apikey-fields" hidden>
-          <div class="form-group">
-            <label for="login-apikey">API Key</label>
-            <input id="login-apikey" name="apikey" type="password" autocomplete="off" placeholder="ak_...">
-          </div>
+        <div class="form-group">
+          <label for="login-password">Contraseña</label>
+          <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="••••••••">
         </div>
 
         <details class="login-advanced">
