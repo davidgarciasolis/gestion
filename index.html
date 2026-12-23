@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Muebles Avenida · Gestión de pedidos, albaranes, proveedores y clientes</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- Vista de inicio de sesión -->
+  <div id="login-view" class="login-wrapper">
+    <main class="login-card">
+      <div class="login-brand">
+        <div class="login-brand-bar">
+          <img src="./assets/logo-muebles-avenida.png" alt="Muebles Avenida" class="login-logo">
+        </div>
+        <h1>Gestión de Tienda</h1>
+        <p class="muted">Pedidos, albaranes, proveedores y clientes</p>
+      </div>
+
+      <div class="auth-mode-tabs" role="tablist" aria-label="Método de acceso">
+        <button type="button" class="auth-tab is-active" data-auth-mode="password" role="tab" aria-selected="true">Usuario y contraseña</button>
+        <button type="button" class="auth-tab" data-auth-mode="apikey" role="tab" aria-selected="false">API Key</button>
+      </div>
+
+      <form id="login-form" novalidate>
+        <div id="login-password-fields">
+          <div class="form-group">
+            <label for="login-username">Usuario</label>
+            <input id="login-username" name="username" type="text" autocomplete="username" placeholder="Ej. tienda">
+          </div>
+          <div class="form-group">
+            <label for="login-password">Contraseña</label>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" placeholder="••••••••">
+          </div>
+        </div>
+
+        <div id="login-apikey-fields" hidden>
+          <div class="form-group">
+            <label for="login-apikey">API Key</label>
+            <input id="login-apikey" name="apikey" type="password" autocomplete="off" placeholder="ak_...">
+          </div>
+        </div>
+
+        <details class="login-advanced">
+          <summary>Configuración de API</summary>
+          <div class="form-group">
+            <label for="login-api-url">URL base de la API</label>
+            <input id="login-api-url" type="url" placeholder="https://api3.mueblesavenida.com">
+          </div>
+        </details>
+
+        <div id="login-error" class="alert alert-danger" role="alert" hidden></div>
+
+        <button id="login-submit" type="submit" class="btn btn-primary btn-block">Entrar</button>
+      </form>
+    </main>
+  </div>
+
+  <!-- Aplicación principal -->
+  <div id="app-view" class="app-shell" hidden>
+    <header class="app-header">
+      <div class="header-left">
+        <img src="./assets/logo-muebles-avenida.png" alt="Muebles Avenida" class="header-logo">
+      </div>
+      <div class="header-right">
+        <div class="store-contact">
+          <span>Avenida del Mediterráneo, 27 · 28007 Madrid</span>
+          <span>mueblesavenida@hotmail.com</span>
+        </div>
+        <div class="user-menu">
+          <span id="current-user-badge" class="user-badge"></span>
+          <button id="refresh-all-btn" type="button" class="btn btn-header" title="Actualizar datos de la API">Actualizar</button>
+          <button id="logout-btn" type="button" class="btn btn-header">Salir</button>
+        </div>
+      </div>
+    </header>
+
+    <nav class="section-tabs" role="tablist" aria-label="Secciones">
+      <button type="button" class="section-tab is-active" data-tab="orders" role="tab" aria-selected="true">Pedidos</button>
+      <button type="button" class="section-tab" data-tab="deliveries" role="tab" aria-selected="false">Albaranes</button>
+      <button type="button" class="section-tab" data-tab="suppliers" role="tab" aria-selected="false">Proveedores</button>
+      <button type="button" class="section-tab" data-tab="customers" role="tab" aria-selected="false">Clientes</button>
+    </nav>
+
+    <main class="workspace">
+      <div id="permission-banner" class="alert alert-warning workspace-banner" hidden></div>
+
+      <!-- PEDIDOS -->
+      <section id="tab-orders" class="tab-panel" role="tabpanel">
+        <div class="titlebar">
+          <h2>Pedidos</h2>
+          <div class="titlebar-actions">
+            <button id="new-order-btn" type="button" class="btn btn-primary">Nuevo pedido</button>
+          </div>
+        </div>
+        <div class="split-layout">
+          <div class="card list-card">
+            <div class="list-controls">
+              <div class="control-grow">
+                <label for="orders-search">Buscar pedidos</label>
+                <input id="orders-search" type="search" placeholder="Referencia, cliente, teléfono, artículo…">
+              </div>
+              <div class="control-fixed">
+                <label for="orders-status-filter">Estado</label>
+                <select id="orders-status-filter">
+                  <option value="">Todos los estados</option>
+                  <option value="Pedido">Pedido</option>
+                  <option value="Recibido">Recibido</option>
+                  <option value="Entregado">Entregado</option>
+                  <option value="Cancelado">Cancelado</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="col-ref">Ref.</th>
+                    <th>Cliente</th>
+                    <th class="col-date">Fecha</th>
+                    <th class="col-status">Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="orders-tbody"></tbody>
+              </table>
+              <div id="orders-empty" class="empty-state" hidden></div>
+            </div>
+            <div id="orders-count" class="list-footer">0 pedidos</div>
+          </div>
+
+          <div class="card detail-card">
+            <div class="detail-heading">
+              <h3>Nota de pedido</h3>
+              <div class="detail-heading-actions">
+                <button id="delete-order-btn" type="button" class="btn btn-sm" disabled>Eliminar</button>
+                <button id="edit-order-btn" type="button" class="btn btn-sm" disabled>Editar</button>
+              </div>
+            </div>
+            <div id="order-detail-body" class="detail-body">
+              <p class="muted">Selecciona un pedido de la lista para ver su ficha.</p>
+            </div>
+            <div class="detail-actions">
+              <button id="order-deliveries-btn" type="button" class="btn" disabled>Ver albaranes</button>
+              <button id="print-order-btn" type="button" class="btn btn-primary" disabled>Imprimir hoja</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ALBARANES -->
+      <section id="tab-deliveries" class="tab-panel" role="tabpanel" hidden>
+        <div class="titlebar">
+          <h2>Albaranes</h2>
+          <div class="titlebar-actions">
+            <button id="new-delivery-btn" type="button" class="btn btn-primary">Nuevo albarán</button>
+          </div>
+        </div>
+        <div class="split-layout">
+          <div class="card list-card">
+            <div class="list-controls">
+              <div class="control-grow">
+                <label for="deliveries-search">Buscar albaranes</label>
+                <input id="deliveries-search" type="search" placeholder="Proveedor, número, referencia o artículo…">
+              </div>
+            </div>
+            <div id="deliveries-order-filter-wrap" class="filter-chip-row" hidden>
+              <button id="clear-delivery-order-filter" type="button" class="btn btn-sm btn-chip"></button>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="col-ref">N.º</th>
+                    <th>Proveedor</th>
+                    <th class="col-date">Fecha</th>
+                  </tr>
+                </thead>
+                <tbody id="deliveries-tbody"></tbody>
+              </table>
+              <div id="deliveries-empty" class="empty-state" hidden></div>
+            </div>
+            <div id="deliveries-count" class="list-footer">0 albaranes</div>
+          </div>
+
+          <div class="card detail-card">
+            <div class="detail-heading">
+              <h3>Ficha de albarán</h3>
+              <div class="detail-heading-actions">
+                <button id="delete-delivery-btn" type="button" class="btn btn-sm" disabled>Eliminar</button>
+                <button id="edit-delivery-btn" type="button" class="btn btn-sm" disabled>Editar</button>
+              </div>
+            </div>
+            <div id="delivery-detail-body" class="detail-body">
+              <p class="muted">Selecciona un albarán de la lista para ver su ficha.</p>
+            </div>
+            <div class="detail-actions detail-actions-note">
+              <span class="muted small-note">Los adjuntos binarios no se almacenan en la API MariaDB.</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- PROVEEDORES -->
+      <section id="tab-suppliers" class="tab-panel" role="tabpanel" hidden>
+        <div class="titlebar">
+          <h2>Proveedores</h2>
+          <div class="titlebar-actions">
+            <button id="new-supplier-btn" type="button" class="btn btn-primary">Nuevo proveedor</button>
+          </div>
+        </div>
+        <div class="card full-card">
+          <div class="list-controls">
+            <div class="control-grow">
+              <label for="suppliers-search">Buscar proveedores</label>
+              <input id="suppliers-search" type="search" placeholder="Nombre, CIF/NIF, contacto, teléfono o correo…">
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Proveedor</th>
+                  <th class="col-tax">CIF/NIF</th>
+                  <th>Contacto</th>
+                  <th class="col-phone">Teléfono</th>
+                  <th>Correo electrónico</th>
+                </tr>
+              </thead>
+              <tbody id="suppliers-tbody"></tbody>
+            </table>
+            <div id="suppliers-empty" class="empty-state" hidden></div>
+          </div>
+          <div class="supplier-footer">
+            <span id="suppliers-count" class="muted">0 proveedores</span>
+            <div class="supplier-footer-actions">
+              <button id="delete-supplier-btn" type="button" class="btn" disabled>Eliminar proveedor</button>
+              <button id="edit-supplier-btn" type="button" class="btn" disabled>Abrir ficha</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CLIENTES -->
+      <section id="tab-customers" class="tab-panel" role="tabpanel" hidden>
+        <div class="titlebar">
+          <h2>Clientes</h2>
+        </div>
+        <div class="split-layout">
+          <div class="card list-card">
+            <div class="list-controls">
+              <div class="control-grow">
+                <label for="customers-search">Buscar por nombre, CIF/NIF, teléfono, correo o dirección</label>
+                <input id="customers-search" type="search" placeholder="Buscar cliente…">
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Cliente</th>
+                    <th class="col-tax">CIF/NIF</th>
+                    <th class="col-phone">Teléfono</th>
+                    <th class="col-mini">Pedidos</th>
+                  </tr>
+                </thead>
+                <tbody id="customers-tbody"></tbody>
+              </table>
+              <div id="customers-empty" class="empty-state" hidden></div>
+            </div>
+            <div id="customers-count" class="list-footer">0 clientes</div>
+          </div>
+
+          <div class="card detail-card">
+            <div class="detail-heading">
+              <h3>Ficha del cliente</h3>
+            </div>
+            <div id="customer-detail-body" class="customer-detail-top">
+              <p class="muted">Selecciona un cliente para consultar sus pedidos.</p>
+            </div>
+            <div id="customer-history-wrap" class="customer-history" hidden>
+              <div class="customer-history-heading">
+                <h4 id="customer-orders-count">0 pedidos</h4>
+                <button id="customer-open-order-btn" type="button" class="btn btn-sm" disabled>Ver pedido</button>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th class="col-ref">Ref.</th>
+                      <th class="col-date">Fecha</th>
+                      <th class="col-status">Estado</th>
+                      <th class="col-money">Importe</th>
+                    </tr>
+                  </thead>
+                  <tbody id="customer-orders-tbody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="app-footer">
+      <span id="status-feedback">Conectado a la API</span>
+      <span id="api-url-display" class="muted"></span>
+    </footer>
+  </div>
+
+  <!-- Contenedor dinámico para modales -->
+  <div id="modal-root" class="modal-backdrop" hidden></div>
+
+  <!-- Toast de notificaciones -->
+  <div id="toast-container" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="./config.js"></script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
