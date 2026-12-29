@@ -672,7 +672,7 @@ function renderCustomers() {
 function openModal({ title, size = "", tabs = null, bodyHtml, footerLeftHtml = "", footerRightHtml = "", onClose = null }) {
   const root = $("modal-root");
   const modal = document.createElement("div");
-  modal.className = `modal ${size}`;
+  modal.className = size ? `modal ${size}` : "modal";
   const tabsHtml = tabs
     ? `<div class="modal-tabs" role="tablist">${tabs.map((t, idx) =>
         `<button type="button" class="modal-tab${idx === 0 ? " is-active" : ""}" data-modal-tab="${t.id}" role="tab">${escapeHtml(t.label)}</button>`
@@ -722,11 +722,7 @@ function openModal({ title, size = "", tabs = null, bodyHtml, footerLeftHtml = "
   if (tabs) {
     modal.querySelectorAll(".modal-tab").forEach((btn) => {
       btn.addEventListener("click", () => {
-        const target = btn.dataset.modalTab;
-        modal.querySelectorAll(".modal-tab").forEach((b) => b.classList.toggle("is-active", b === btn));
-        modal.querySelectorAll("[data-modal-panel]").forEach((p) => {
-          p.hidden = p.dataset.modalPanel !== target;
-        });
+        switchModalTab(modal, btn.dataset.modalTab);
       });
     });
   }
@@ -753,6 +749,8 @@ function switchModalTab(modal, tabId) {
   modal.querySelectorAll("[data-modal-panel]").forEach((p) => {
     p.hidden = p.dataset.modalPanel !== tabId;
   });
+  const body = modal.querySelector(".modal-body");
+  if (body) body.scrollTop = 0;
 }
 
 /* ==================== ITEM EDITOR MODAL ==================== */
@@ -1615,7 +1613,6 @@ function openSupplierModal(existingSupplier = null) {
 
   const { modal, close } = openModal({
     title: isEdit ? "Ficha de proveedor" : "Nuevo proveedor",
-    size: "modal-md",
     bodyHtml: `
       <div class="form-grid form-grid-2">
         ${SUPPLIER_FIELDS.map(([key, caption]) => {
@@ -1714,7 +1711,6 @@ function openCustomerOrderPreview(orderId) {
   }
   const { modal, close } = openModal({
     title: `Nota de pedido ${order.order_number || ""}`.trim(),
-    size: "modal-md",
     bodyHtml: renderOrderDetailsHtml(order),
     footerRightHtml: `
       <button type="button" class="btn" data-action="print">Imprimir hoja</button>
