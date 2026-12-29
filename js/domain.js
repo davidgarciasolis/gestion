@@ -107,7 +107,7 @@ export function hydrateOrder(row) {
     order_date: String(data.order_date ?? row.order_date ?? "").trim(),
     status: normalizeOrderStatus(data.status),
     items,
-    _orderNumberKey: String(row.order_number_key ?? normalizeOrderNumberKey(data.order_number)),
+    _orderNumberKey: normalizeOrderNumberKey(row.order_number_key || data.order_number),
     _searchText: String(row.search_text ?? ""),
   };
 }
@@ -142,6 +142,21 @@ export function buildOrderPayload(order) {
     data: JSON.stringify(data),
     _parsed: data,
   };
+}
+
+export function findDuplicateOrder(orders, orderNumber, excludeOrderId = null) {
+  const key = normalizeOrderNumberKey(orderNumber);
+  if (!key) return null;
+  return (
+    orders.find((order) => {
+      if (excludeOrderId != null && Number(order.id) === Number(excludeOrderId)) {
+        return false;
+      }
+      const keyFromField = normalizeOrderNumberKey(order.order_number);
+      const keyFromRow = normalizeOrderNumberKey(order._orderNumberKey);
+      return keyFromField === key || keyFromRow === key;
+    }) || null
+  );
 }
 
 export function hydrateDeliveryNote(row, orderNumbersById = new Map()) {

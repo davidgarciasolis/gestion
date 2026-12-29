@@ -26,6 +26,7 @@ import {
   buildSupplierPayload,
   customerMatches,
   customersFromOrders,
+  findDuplicateOrder,
   hasTablePermission,
   hydrateDeliveryNote,
   hydrateOrder,
@@ -1110,6 +1111,20 @@ function openOrderModal(existingOrder = null) {
         modal.querySelector("#of-number").focus();
         throw new Error("Introduce la referencia del pedido.");
       }
+      const duplicate = findDuplicateOrder(
+        state.orders,
+        draft.order_number,
+        isEdit ? existingOrder.id : null
+      );
+      if (duplicate) {
+        switchModalTab(modal, "data");
+        const numberInput = modal.querySelector("#of-number");
+        numberInput.focus();
+        numberInput.select();
+        throw new Error(
+          `Ya existe un pedido con el número ${duplicate.order_number || draft.order_number}. No se puede duplicar el número de pedido.`
+        );
+      }
       draft.order_date = isoDate(draft.order_date);
       draft.deposit = decimalText(draft.deposit, "Entrega", 2);
       draft.total = modal.querySelector("#of-total").value.replace(",", ".");
@@ -1129,6 +1144,9 @@ function openOrderModal(existingOrder = null) {
       let savedId;
       if (isEdit) {
         const updatedRow = await updateRow("orders", existingOrder.id, body);
+        if (!updatedRow || typeof updatedRow !== "object" || !Number.isFinite(Number(updatedRow.id)) || Number(updatedRow.id) <= 0) {
+          throw new Error("La API no confirmó el guardado del pedido. Comprueba si el número de pedido ya existe.");
+        }
         const hydrated = hydrateOrder(updatedRow);
         const idx = state.orders.findIndex((o) => o.id === existingOrder.id);
         if (idx >= 0) state.orders[idx] = hydrated;
@@ -1136,6 +1154,9 @@ function openOrderModal(existingOrder = null) {
         await syncOrderReceipt(savedId);
       } else {
         const createdRow = await createRow("orders", body);
+        if (!createdRow || typeof createdRow !== "object" || !Number.isFinite(Number(createdRow.id)) || Number(createdRow.id) <= 0 || state.orders.some((o) => o.id === Number(createdRow.id))) {
+          throw new Error("La API no confirmó el guardado del pedido. Comprueba si el número de pedido ya existe.");
+        }
         const hydrated = hydrateOrder(createdRow);
         state.orders.push(hydrated);
         savedId = hydrated.id;
@@ -1150,6 +1171,7 @@ function openOrderModal(existingOrder = null) {
     } catch (err) {
       errorEl.textContent = err.message || "No se pudo guardar el pedido.";
       errorEl.hidden = false;
+      errorEl.scrollIntoView({ block: "nearest" });
       saveBtn.disabled = false;
       saveBtn.textContent = "Guardar pedido";
     }
